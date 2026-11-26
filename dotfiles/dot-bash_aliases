@@ -197,20 +197,26 @@ branch_merged_upstream_time() {
         echo "🟡 Found un-merged PR #${pr_number} ('${pr_title}')." >&2
         return 2
     fi
-    # Switch to just `-d` if using coreutils.
-    local github_date_string
-    github_date_string="$(echo "${pr_info}" | jq -r '.[0].mergedAt')"
-    date -j -f "%Y-%m-%dT%H:%M:%S%z" "${github_date_string/Z/+0000}" +%s
-    return 0
+    iso8601_to_epoch "$(echo "${pr_info}" | jq -r '.[0].mergedAt')"
 }
 
 # Convenience function to print a branch's most recent commit in seconds since
 # epoch.
 most_recent_commit_time() {
-    local latest_commit_time_string
-    latest_commit_time_string="$(git log -1 --format=%cI "$1")"
-    local bsd_friendly_time="${latest_commit_time_string:0:22}${latest_commit_time_string:23:2}"
-    date -j -f "%Y-%m-%dT%H:%M:%S%z" "${bsd_friendly_time}" +%s
+    iso8601_to_epoch "$(git log -1 --format=%cI "$1")"
+}
+
+# Print an ISO 8601 timestamp ("2026-11-25T18:27:12Z" or
+# "2026-11-25T10:27:12-08:00") as seconds since epoch. BSD-style `date -j -f`
+# (macOS) is tried first, then GNU-style `date -d` (Linux, or GNU coreutils on
+# macOS). BSD's `%z` only accepts "+hhmm", so "Z" and "+hh:mm" are rewritten.
+iso8601_to_epoch() {
+    local bsd_friendly_time="${1/%Z/+0000}"
+    if [[ "${bsd_friendly_time}" =~ ^(.*[+-][0-9]{2}):([0-9]{2})$ ]]; then
+        bsd_friendly_time="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+    fi
+    date -j -f "%Y-%m-%dT%H:%M:%S%z" "${bsd_friendly_time}" +%s 2>/dev/null ||
+        date -d "$1" +%s
 }
 
 # Print a seconds-since-epoch timestamp as a local "YYYY-MM-DD HH:MM:SS"
@@ -407,7 +413,7 @@ _hgdelete() {
     set -euxo pipefail
     local merge_time
     merge_time="$(branch_merged_upstream_time "${main_branch_name}" "${branch_name}")"
-    if [[ -z "${merge_time}" && "$2" != "-f" ]]; then
+    if [[ -z "${merge_time}" && "${2:-}" != "-f" ]]; then
         echo "Pass \"-f\" flag to ignore this and still attempt removal." >&2
         echo "WARNING: \"-f\" flag FORCES worktree and local branch+remote deletion!" >&2
         return 1
