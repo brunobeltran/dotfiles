@@ -90,6 +90,19 @@ descriptions.
 Note that "functional" comments (e.g., `# NOQA`, `# TODO(ldap@): ...`, etc.) are except from these
 rules and should be used following the repo's conventions and guidelines.
 
+### Writing in repositories
+
+References to the conversation and how we got to a design are for our conversation, not for any docs
+or comments in the repo.
+
+- Docs, docstrings, comments and config state the design as it is, in the present tense. Never write
+  "please confirm", "PROPOSAL", "open question", "not decided yet", "as discussed", "the brief", or
+  similar.
+- Open questions, alternatives considered and requests for confirmation go in the chat reply only.
+- Speak authoritatively in docstrings as if a decision has already been made even if it hasn't, and
+  highlight in the conversation/chat each of those locations so that we clear them out one-by-one as
+  the decision is actually made.
+
 ## Day-to-day Workflow / Agent\<>Bruno Interaction Guidelines
 
 ### Don't silently work around blockers
