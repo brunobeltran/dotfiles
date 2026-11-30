@@ -700,6 +700,12 @@ require('lazy').setup({
                 python_path = bazel_python_bin
               end
             end
+            if python_path == nil and config.root_dir then
+              local venv_python = vim.fs.joinpath(config.root_dir, '.venv', 'bin', 'python')
+              if vim.fn.executable(venv_python) == 1 then
+                python_path = venv_python
+              end
+            end
             if python_path == nil then
               local exe = vim.fn.exepath 'python'
               if exe ~= '' then
@@ -708,7 +714,7 @@ require('lazy').setup({
             end
             if python_path == nil then
               vim.notify(
-                "Unable to find Python on Neovim's exepath or a .pyright_python_executable file, Pyright will default to its built-in Python executable!",
+                "Unable to find a .pyright_python_executable file, a .venv/bin/python, or Python on Neovim's exepath, Pyright will default to its built-in Python executable!",
                 vim.log.levels.WARN
               )
             else
