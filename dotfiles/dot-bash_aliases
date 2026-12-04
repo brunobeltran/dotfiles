@@ -90,8 +90,8 @@ choose_vpn() {
         sudo systemctl stop tailscaled
         ;;
     *)
-        echo "Usage: $0 {tailscale | twingate | off}"
-        exit 1
+        echo "Usage: ${FUNCNAME[0]} {tailscale | twingate | off}" >&2
+        return 1
         ;;
     esac
 }
