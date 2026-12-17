@@ -1,9 +1,11 @@
-#!/bin/bash
+#!/opt/homebrew/bin/bash
 
 set -euxo pipefail
 shopt -s nullglob
 
 export PATH="/opt/homebrew/bin:${PATH}"
+# Homebrew asks for a y/N confirmation before every install by default.
+export HOMEBREW_NO_ASK=1
 
 ##
 # macOS applications.
@@ -34,17 +36,17 @@ _install_cask kitty "kitty.app"
 macos_settings_changed=
 # Usage: _macos_default [-currentHost] <domain> <key> <-bool|-int|-string> <value>
 _macos_default() {
-    local -a host=()
+    local -a defaults_cmd=(defaults)
     if [[ $1 == -currentHost ]]; then
-        host=(-currentHost)
+        defaults_cmd+=(-currentHost)
         shift
     fi
     local domain=$1 key=$2 type=$3 value=$4 expected=$4
     if [[ ${type} == -bool ]]; then
         [[ ${value} == true ]] && expected=1 || expected=0
     fi
-    if [[ "$(defaults "${host[@]}" read "${domain}" "${key}" 2>/dev/null)" != "${expected}" ]]; then
-        defaults "${host[@]}" write "${domain}" "${key}" "${type}" "${value}"
+    if [[ "$("${defaults_cmd[@]}" read "${domain}" "${key}" 2>/dev/null)" != "${expected}" ]]; then
+        "${defaults_cmd[@]}" write "${domain}" "${key}" "${type}" "${value}"
         macos_settings_changed=1
     fi
 }
@@ -77,7 +79,7 @@ dock_plist="$(defaults export com.apple.dock -)"
 for ((i = 0; i < $(plutil -extract persistent-apps raw - <<<"${dock_plist}" 2>/dev/null || echo 0); i++)); do
     current_dock_app_urls+=("$(plutil -extract "persistent-apps.${i}.tile-data.file-data._CFURLString" raw - <<<"${dock_plist}")")
 done
-if [[ "${current_dock_app_urls[*]}" != "${dock_app_urls[*]}" ]]; then
+if [[ "${current_dock_app_urls[*]-}" != "${dock_app_urls[*]}" ]]; then
     dock_tiles=()
     for url in "${dock_app_urls[@]}"; do
         dock_tiles+=("<dict><key>tile-type</key><string>file-tile</string><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>${url}</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>")

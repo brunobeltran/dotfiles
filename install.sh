@@ -94,6 +94,8 @@ if [[ $OSTYPE == 'darwin'* ]]; then
     # flag. This must not be gated on "brew was missing", or a rerun on an
     # already-bootstrapped machine silently gets the BSD tools.
     export PATH="/opt/homebrew/bin:/opt/homebrew/opt/coreutils/libexec/gnubin:${PATH}"
+    # Homebrew asks for a y/N confirmation before every install by default.
+    export HOMEBREW_NO_ASK=1
     brew install bash coreutils wget jq gh git tmux htop rsync perl ripgrep
     # VPN clients. Both casks are the vendors' own standalone .pkg installers
     # (upstream discourages or no longer supports the App Store builds), so
@@ -116,8 +118,8 @@ if [[ $OSTYPE == 'darwin'* ]]; then
     mkdir -p "${HOME}/.local/bin"
     ln -sfn /opt/homebrew/bin/bash "${HOME}/.local/bin/bash"
 
-    # Setup deps for neovim source build.
-    brew install ninja cmake gettext curl
+    # Setup deps for neovim source build. Recent neovim builds need zig.
+    brew install ninja cmake gettext curl zig
 elif [[ -f "/etc/debian_version" ]]; then
     _apt_install_if_needed \
         git rsync tmux htop bash wget perl fontconfig \

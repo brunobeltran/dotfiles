@@ -65,5 +65,3 @@ if command -v pyenv >/dev/null; then
 fi
 
 [[ -f "${HOME}/.local/share/merge_io/dev_niceties/init.sh" ]] && source "${HOME}/.local/share/merge_io/dev_niceties/init.sh"
-
-source "/home/bruno/.local/share/merge_io/dev_niceties/init.sh"
