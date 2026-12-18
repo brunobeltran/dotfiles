@@ -36,6 +36,8 @@ curl -fsSL https://chatgpt.com/codex/install.sh | sh
 
 # Delta from Zed
 curl -fsSL https://delta.dev/install.sh | sh
+claude plugin marketplace add zed-industries/delta-claude
+claude plugin install delta@zed-industries
 
 if [[ ! -f "${HOME}/.ssh/id_ed25519.pub" ]]; then
     _interactive_ssh_key_for_github ed25519
