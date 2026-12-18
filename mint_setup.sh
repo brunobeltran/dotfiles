@@ -2,8 +2,8 @@
 #
 # Linux Mint (Cinnamon) desktop setup: the Mint counterpart of `mac_setup.sh`.
 #
-# Installs kitty, maps Caps Lock to Control on every keyboard, and lays out the
-# bottom panel. Run it from inside a logged-in Cinnamon session, after
+# Installs kitty, 1Password and its CLI, maps Caps Lock to Control on every
+# keyboard, and lays out the bottom panel. Run it in a Cinnamon session after
 # `install.sh`:
 #
 #     ./mint_setup.sh
@@ -30,6 +30,33 @@ _install_kitty() {
     sed -i "s|Exec=kitty|Exec=$(readlink -f "${HOME}")/.local/kitty.app/bin/kitty|g" "${HOME}/.local/share/applications/kitty.desktop"
     echo 'kitty.desktop' >"${HOME}/.config/xdg-terminals.list"
 }
+
+_install_1pass_cli() {
+    command -v op >/dev/null && return 0
+
+    curl -fsS https://downloads.1password.com/linux/keys/1password.asc |
+        sudo gpg --batch --yes --dearmor --output /usr/share/keyrings/1password-archive-keyring.gpg &&
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/$(dpkg --print-architecture) stable main" |
+        sudo tee /etc/apt/sources.list.d/1password.list &&
+        sudo mkdir -p /etc/debsig/policies/AC2D62742012EA22/ &&
+        curl -fsS https://downloads.1password.com/linux/debian/debsig/1password.pol |
+        sudo tee /etc/debsig/policies/AC2D62742012EA22/1password.pol &&
+        sudo mkdir -p /usr/share/debsig/keyrings/AC2D62742012EA22 &&
+        curl -fsS https://downloads.1password.com/linux/keys/1password.asc |
+        sudo gpg --batch --yes --dearmor --output /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg &&
+        sudo apt update && sudo apt install -y 1password-cli
+}
+
+_install_1pass_desktop() (
+    [[ $(dpkg-query -W -f='${db:Status-Status}' 1password 2>/dev/null) == installed ]] && return 0
+
+    local deb
+    deb="$(mktemp --suffix=.deb)" || return 1
+    trap 'rm -f -- "$deb"' EXIT
+    curl -fsSL https://downloads.1password.com/linux/debian/amd64/stable/1password-latest.deb -o "$deb" &&
+        chmod 644 "$deb" &&
+        sudo apt install -y "$deb"
+)
 
 # Adds the `ctrl:nocaps` XKB option to the Cinnamon session, whose settings
 # daemon applies it to every keyboard, including ones plugged in later.
@@ -97,6 +124,10 @@ if [[ ! -x "${HOME}/.local/kitty.app/bin/kitty" ]]; then
     _install_kitty ||
         echo "WARNING: kitty did not install. Retry: curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin" >&2
 fi
+_install_1pass_cli ||
+    echo "WARNING: 1Password CLI did not install. Retry by rerunning ./mint_setup.sh" >&2
+_install_1pass_desktop ||
+    echo "WARNING: 1Password desktop did not install. Retry by rerunning ./mint_setup.sh" >&2
 _map_caps_lock_to_control
 trap 'echo "Interrupted; skipping the rest of this step." >&2' INT
 (_map_caps_lock_to_control_system_wide) ||
