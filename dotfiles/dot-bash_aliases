@@ -654,6 +654,113 @@ debx() {
     echo "  ${out_dir}/data     (installed filesystem tree)"
 }
 
+_html_escape() {
+    sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'
+}
+
+# Write to `$2` an HTML page that renders the markdown file at absolute path
+# `$1`. Offline, where the CDN renderer cannot load, the page shows the raw
+# text instead. Relative links and images resolve against the markdown file's
+# folder, at the cost of `#fragment` links leaving the page. `$2` is replaced
+# atomically so that a browser refresh never loads a half-written page.
+_mdopen_render() {
+    local md="$1"
+    local html="$2"
+    {
+        cat <<EOF
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>$(basename "${md}" | _html_escape)</title>
+<base href="file://$(dirname "${md}" | sed -e 's/%/%25/g' -e 's/#/%23/g' -e 's/?/%3F/g' | _html_escape)/">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown.css">
+<style>
+  body.markdown-body {
+    box-sizing: border-box;
+    min-height: 100vh;
+    margin: 0;
+    padding: 45px max(45px, calc(50% - 490px));
+  }
+</style>
+<body class="markdown-body">
+<pre id="source">
+EOF
+        _html_escape <"${md}"
+        cat <<'EOF'
+</pre>
+<script src="https://cdn.jsdelivr.net/npm/marked@18/lib/marked.umd.js"></script>
+<script>
+  const source = document.getElementById("source");
+  source.outerHTML = marked.parse(source.textContent);
+
+  const diagramSources = document.querySelectorAll("code.language-mermaid");
+  if (diagramSources.length > 0) {
+    import("https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs").then(({ default: mermaid }) => {
+      const nodes = Array.from(diagramSources, (code) => {
+        const diagram = document.createElement("div");
+        diagram.textContent = code.textContent;
+        code.parentElement.replaceWith(diagram);
+        return diagram;
+      });
+      mermaid.initialize({ startOnLoad: false, theme: "auto" });
+      return mermaid.run({ nodes });
+    });
+  }
+</script>
+EOF
+    } >"${html}.partial" && mv "${html}.partial" "${html}"
+}
+
+# Preview a markdown file in the browser, where refreshing the tab shows the
+# latest edits. Browsers refuse to let script on one local page read another
+# local file, so the page cannot simply point at the markdown: it holds a copy
+# instead, and this stays in the foreground rewriting that copy whenever the
+# file changes. Ctrl-C stops it and deletes the page.
+# Usage: mdopen <file.md>
+mdopen() {
+    local md="$1"
+
+    if [[ $# -ne 1 || -z "${md}" ]]; then
+        echo "Usage: mdopen <file.md>" >&2
+        return 1
+    fi
+    if [[ ! -f "${md}" ]]; then
+        echo "No such file: '${md}'." >&2
+        return 1
+    fi
+
+    local name
+    name="$(basename "${md}")"
+    local md_abs
+    md_abs="$(cd "$(dirname "${md}")" && pwd)/${name}"
+
+    local preview_dir
+    preview_dir="$(mktemp -d "${TMPDIR:-/tmp}/mdopen.XXXXXX")" || return 1
+    local html="${preview_dir}/${name}.html"
+
+    local rendered_cksum
+    rendered_cksum="$(cksum "${md_abs}")"
+    if ! _mdopen_render "${md_abs}" "${html}"; then
+        rm -rf "${preview_dir}"
+        return 1
+    fi
+    open "${html}"
+
+    echo "Previewing '${md}' at ${html}"
+    echo "Refresh the browser tab to see edits (Ctrl-C to stop)..."
+    (
+        trap 'rm -rf "${preview_dir}"' EXIT
+        local current_cksum
+        while sleep 1; do
+            current_cksum="$(cksum "${md_abs}" 2>/dev/null)" || continue
+            if [[ "${current_cksum}" != "${rendered_cksum}" ]]; then
+                _mdopen_render "${md_abs}" "${html}"
+                rendered_cksum="${current_cksum}"
+            fi
+        done
+    )
+}
+
 # Launch Claude Code for the two cases I actually reach for: "max" when I want
 # the most capable model thinking as hard as it can, and "quick" when I want a
 # fast, cheap model for a throwaway question. Extra args pass straight through,
