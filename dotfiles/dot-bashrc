@@ -65,3 +65,5 @@ if command -v pyenv >/dev/null; then
 fi
 
 [[ -f "${HOME}/.local/share/merge_io/dev_niceties/init.sh" ]] && source "${HOME}/.local/share/merge_io/dev_niceties/init.sh"
+
+[[ -f "/home/bruno/arbor/main/bootstrap/shell_config.sh" ]] && source "/home/bruno/arbor/main/bootstrap/shell_config.sh" # added by arbor.git bootstrap/setup.sh
