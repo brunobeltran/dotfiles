@@ -141,10 +141,25 @@ elif [[ -f "/etc/debian_version" ]]; then
             _warn_loudly "Twingate failed to install; continuing without it." \
                 "Retry by hand: curl -s https://binaries.twingate.com/client/linux/install.sh | sudo bash"
     fi
+    
+    ## 
+    # we need a pretty recent zig to build neovim post-ghostty support, so...
+    ZIG_VERSION="zig-x86_64-linux-0.17.1"
+    ZIG_TARBALL="${BUILD_DIR}/${ZIG_VERSION}.tar.xz"
+    ZIG_BIN="${BUILD_DIR}/${ZIG_VERSION}/zig"
+    if [[ ! -f "${HOME}/.local/bin/zig" || "$(readlink "${HOME}/.local/bin/zig")" != "${ZIG_BIN}" ]]; then
+        if [[ ! -f "${ZIG_TARBALL}" ]]; then
+            wget -q "https://ziglang.org/download/0.17.1/${ZIG_VERSION}.tar.xz" -O "${ZIG_TARBALL}.part"
+            mv "${ZIG_TARBALL}.part" "${ZIG_TARBALL}"
+        fi
+        tar -xf "${ZIG_TARBALL}" -C "${BUILD_DIR}/"
+    fi
+
     fonts_install_dir="${HOME}/.local/share/fonts"
     tree_sitter_platform="linux-x64"
     mkdir -p "${HOME}/.local/bin"
     ln -sfn /bin/bash "${HOME}/.local/bin/bash"
+    ln -sfn "${ZIG_BIN}" "${HOME}/.local/bin/zig"
 fi
 
 ##

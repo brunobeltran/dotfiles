@@ -34,6 +34,9 @@ curl -fsSL https://claude.ai/install.sh | bash
 # Codex CLI
 curl -fsSL https://chatgpt.com/codex/install.sh | sh
 
+# Delta from Zed
+curl -fsSL https://delta.dev/install.sh | sh
+
 if [[ ! -f "${HOME}/.ssh/id_ed25519.pub" ]]; then
     _interactive_ssh_key_for_github ed25519
 fi
