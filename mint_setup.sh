@@ -3,8 +3,8 @@
 # Linux Mint (Cinnamon) desktop setup: the Mint counterpart of `mac_setup.sh`.
 #
 # Installs kitty, 1Password and its CLI, maps Caps Lock to Control on every
-# keyboard, and lays out the bottom panel. Run it in a Cinnamon session after
-# `install.sh`:
+# keyboard, makes touchpad clicks depend on finger count, and lays out the
+# bottom panel. Run it in a Cinnamon session after `install.sh`:
 #
 #     ./mint_setup.sh
 
@@ -83,6 +83,15 @@ _map_caps_lock_to_control_system_wide() {
         sudo setupcon --save-only
 }
 
+# Makes a touchpad press mean left, right or middle click by how many fingers
+# are down (one, two, three) rather than where it lands. The default splits
+# the bottom edge into button zones, and the narrow middle-click zone at the
+# bottom centre is easy to hit by accident.
+_click_by_finger_count() {
+    [[ "$(gsettings get org.cinnamon.desktop.peripherals.touchpad click-method)" == "'fingers'" ]] && return 0
+    gsettings set org.cinnamon.desktop.peripherals.touchpad click-method 'fingers'
+}
+
 # Sets the panel's applets and the window list's pinned apps; returns 1 if the
 # window list's settings file never appears or can't be updated. That file only
 # exists once Cinnamon has loaded the applet, hence the wait. Cinnamon does not
@@ -129,6 +138,7 @@ _install_1pass_cli ||
 _install_1pass_desktop ||
     echo "WARNING: 1Password desktop did not install. Retry by rerunning ./mint_setup.sh" >&2
 _map_caps_lock_to_control
+_click_by_finger_count
 trap 'echo "Interrupted; skipping the rest of this step." >&2' INT
 (_map_caps_lock_to_control_system_wide) ||
     echo "WARNING: /etc/default/keyboard was not updated. Retry by rerunning ./mint_setup.sh" >&2
