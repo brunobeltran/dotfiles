@@ -108,11 +108,12 @@ if [[ $OSTYPE == 'darwin'* ]]; then
             _warn_loudly "Tailscale failed to install; continuing without it." \
                 "Retry by hand: brew install --cask tailscale-app"
     fi
-    if [[ ! -d /Applications/Twingate.app ]]; then
-        (brew install --cask twingate) ||
-            _warn_loudly "Twingate failed to install; continuing without it." \
-                "Retry by hand: brew install --cask twingate"
-    fi
+    # # No more TwinGate for now...
+    # if [[ ! -d /Applications/Twingate.app ]]; then
+    #     (brew install --cask twingate) ||
+    #         _warn_loudly "Twingate failed to install; continuing without it." \
+    #             "Retry by hand: brew install --cask twingate"
+    # fi
     fonts_install_dir="${HOME}/Library/Fonts"
     tree_sitter_platform="macos-arm64"
     mkdir -p "${HOME}/.local/bin"
@@ -141,8 +142,8 @@ elif [[ -f "/etc/debian_version" ]]; then
             _warn_loudly "Twingate failed to install; continuing without it." \
                 "Retry by hand: curl -s https://binaries.twingate.com/client/linux/install.sh | sudo bash"
     fi
-    
-    ## 
+
+    ##
     # we need a pretty recent zig to build neovim post-ghostty support, so...
     ZIG_VERSION="zig-x86_64-linux-0.17.1"
     ZIG_TARBALL="${BUILD_DIR}/${ZIG_VERSION}.tar.xz"
